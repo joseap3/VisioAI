@@ -1,0 +1,1806 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0a0a0f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="VisioAI">
+<meta name="description" content="Seu assistente visual inteligente com IA">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>VisioAI — Ver é Entender</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #06060c;
+    --surface: #0e0e1a;
+    --surface2: #161626;
+    --border: rgba(120,100,255,0.15);
+    --accent: #7c5cfc;
+    --accent2: #00e5ff;
+    --accent3: #ff4d8d;
+    --text: #e8e6ff;
+    --text-muted: #6b6890;
+    --glow: 0 0 30px rgba(124,92,252,0.4);
+    --radius: 16px;
+    --font-head: 'Syne', sans-serif;
+    --font-mono: 'Space Mono', monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-mono);
+    min-height: 100dvh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse 60% 40% at 80% 10%, rgba(124,92,252,0.12) 0%, transparent 70%),
+                radial-gradient(ellipse 40% 30% at 10% 80%, rgba(0,229,255,0.08) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* SPLASH */
+  #splash {
+    position: fixed; inset: 0; z-index: 9999;
+    background: var(--bg);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 24px;
+    transition: opacity 0.6s ease;
+  }
+  #splash.hide { opacity: 0; pointer-events: none; }
+
+  .splash-logo {
+    width: 90px; height: 90px;
+    border-radius: 24px;
+    background: linear-gradient(135deg, #7c5cfc, #00e5ff);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 44px;
+    box-shadow: 0 0 60px rgba(124,92,252,0.6);
+    animation: pulse-logo 2s ease infinite;
+  }
+
+  @keyframes pulse-logo {
+    0%,100% { box-shadow: 0 0 40px rgba(124,92,252,0.5); transform: scale(1); }
+    50% { box-shadow: 0 0 80px rgba(0,229,255,0.6); transform: scale(1.04); }
+  }
+
+  .splash-title {
+    font-family: var(--font-head);
+    font-size: 38px; font-weight: 800;
+    background: linear-gradient(135deg, #7c5cfc, #00e5ff);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    letter-spacing: -1px;
+  }
+
+  .splash-sub { color: var(--text-muted); font-size: 13px; letter-spacing: 2px; text-transform: uppercase; }
+
+  .splash-bar {
+    width: 200px; height: 2px;
+    background: var(--surface2);
+    border-radius: 2px; overflow: hidden; margin-top: 8px;
+  }
+  .splash-bar-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, #7c5cfc, #00e5ff);
+    border-radius: 2px;
+    transition: width 2s ease;
+  }
+
+  /* APP LAYOUT */
+  #app { position: relative; z-index: 1; display: flex; flex-direction: column; min-height: 100dvh; }
+
+  /* HEADER */
+  header {
+    padding: 16px 20px 12px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(20px);
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(6,6,12,0.85);
+  }
+
+  .logo-mark {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .logo-icon {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: linear-gradient(135deg, #7c5cfc, #00e5ff);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .logo-text {
+    font-family: var(--font-head); font-weight: 800; font-size: 20px;
+    background: linear-gradient(135deg, #7c5cfc, #00e5ff);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+
+  .header-actions { display: flex; gap: 10px; }
+
+  .icon-btn {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--text-muted); font-size: 18px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .icon-btn:hover, .icon-btn.active { 
+    background: rgba(124,92,252,0.2); 
+    border-color: var(--accent); 
+    color: var(--accent);
+  }
+
+  /* TABS */
+  .tab-bar {
+    display: flex; gap: 4px; padding: 12px 16px;
+    overflow-x: auto; scrollbar-width: none;
+    border-bottom: 1px solid var(--border);
+    background: rgba(6,6,12,0.6); backdrop-filter: blur(10px);
+  }
+  .tab-bar::-webkit-scrollbar { display: none; }
+
+  .tab {
+    flex-shrink: 0;
+    padding: 8px 14px; border-radius: 10px;
+    font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 1px;
+    cursor: pointer; transition: all 0.2s;
+    border: 1px solid transparent;
+    color: var(--text-muted);
+    display: flex; align-items: center; gap: 6px;
+    white-space: nowrap;
+  }
+  .tab.active {
+    background: rgba(124,92,252,0.2);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .tab:hover:not(.active) { background: var(--surface); color: var(--text); }
+
+  /* MAIN CONTENT */
+  main { flex: 1; padding: 20px 16px; overflow-y: auto; }
+
+  .panel { display: none; animation: fadeIn 0.3s ease; }
+  .panel.active { display: block; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  /* CAMERA PANEL */
+  .camera-container {
+    position: relative; border-radius: var(--radius);
+    overflow: hidden; background: #000;
+    aspect-ratio: 4/3; width: 100%;
+    border: 1px solid var(--border);
+    box-shadow: var(--glow);
+  }
+
+  #video {
+    width: 100%; height: 100%; object-fit: cover;
+    display: block;
+  }
+
+  .camera-overlay {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: space-between;
+    padding: 16px;
+    background: linear-gradient(to bottom, rgba(0,0,0,0.3) 0%, transparent 30%, transparent 70%, rgba(0,0,0,0.6) 100%);
+  }
+
+  .scan-frame {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 65%; aspect-ratio: 1;
+    border: 2px solid rgba(124,92,252,0.7);
+    border-radius: 12px;
+    box-shadow: 0 0 0 2000px rgba(0,0,0,0.15);
+  }
+  .scan-frame::before, .scan-frame::after,
+  .scan-frame .corner-tl, .scan-frame .corner-br {
+    content: ''; position: absolute; width: 20px; height: 20px;
+    border-color: var(--accent2); border-style: solid;
+  }
+  .scan-frame::before { top: -2px; left: -2px; border-width: 3px 0 0 3px; border-radius: 4px 0 0 0; }
+  .scan-frame::after { top: -2px; right: -2px; border-width: 3px 3px 0 0; border-radius: 0 4px 0 0; }
+  .scan-frame .corner-tl { bottom: -2px; left: -2px; border-width: 0 0 3px 3px; border-radius: 0 0 0 4px; }
+  .scan-frame .corner-br { bottom: -2px; right: -2px; border-width: 0 3px 3px 0; border-radius: 0 0 4px 0; }
+
+  .scan-line {
+    position: absolute; left: 4px; right: 4px;
+    height: 2px; background: linear-gradient(90deg, transparent, var(--accent2), transparent);
+    animation: scan 2s ease-in-out infinite;
+    top: 10%;
+  }
+  @keyframes scan {
+    0%,100% { top: 10%; opacity: 0.3; }
+    50% { top: 85%; opacity: 1; }
+  }
+
+  .camera-label {
+    background: rgba(0,0,0,0.7); backdrop-filter: blur(10px);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 6px 12px; font-size: 11px; color: var(--text-muted);
+    letter-spacing: 1px; text-transform: uppercase;
+  }
+
+  .camera-mode-bar {
+    display: flex; gap: 8px; align-items: center;
+  }
+
+  .mode-chip {
+    padding: 6px 12px; border-radius: 20px;
+    font-size: 11px; font-weight: 700; letter-spacing: 1px;
+    cursor: pointer; transition: all 0.2s;
+    border: 1px solid var(--border);
+    color: var(--text-muted); background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(10px);
+  }
+  .mode-chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  .capture-row {
+    display: flex; align-items: center; justify-content: center; gap: 20px;
+    margin-top: 16px;
+  }
+
+  .capture-btn {
+    width: 72px; height: 72px; border-radius: 50%;
+    background: linear-gradient(135deg, #7c5cfc, #00e5ff);
+    border: 4px solid rgba(255,255,255,0.2);
+    cursor: pointer; transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px; box-shadow: 0 0 30px rgba(124,92,252,0.5);
+  }
+  .capture-btn:hover { transform: scale(1.05); box-shadow: 0 0 50px rgba(124,92,252,0.8); }
+  .capture-btn:active { transform: scale(0.95); }
+
+  .side-btn {
+    width: 48px; height: 48px; border-radius: 50%;
+    background: rgba(255,255,255,0.1); backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.2);
+    cursor: pointer; font-size: 20px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+  }
+  .side-btn:hover { background: rgba(124,92,252,0.3); border-color: var(--accent); }
+
+  /* RESULT CARD */
+  .result-card {
+    margin-top: 16px; padding: 20px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); display: none;
+    animation: slideUp 0.4s ease;
+  }
+  .result-card.show { display: block; }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  .result-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 14px; padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .result-type {
+    font-size: 10px; font-weight: 700; letter-spacing: 2px;
+    text-transform: uppercase; color: var(--accent2);
+    display: flex; align-items: center; gap: 6px;
+  }
+
+  .result-actions { display: flex; gap: 8px; }
+
+  .result-body {
+    font-size: 14px; line-height: 1.8; color: var(--text);
+    white-space: pre-wrap; word-break: break-word;
+  }
+
+  .result-image {
+    width: 100%; max-height: 200px; object-fit: contain;
+    border-radius: 10px; margin-bottom: 14px;
+    border: 1px solid var(--border);
+  }
+
+  .tag-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .tag {
+    padding: 4px 10px; border-radius: 20px; font-size: 11px;
+    background: rgba(124,92,252,0.15); border: 1px solid rgba(124,92,252,0.3);
+    color: var(--accent);
+  }
+  .tag.green { background: rgba(0,229,100,0.1); border-color: rgba(0,229,100,0.3); color: #00e564; }
+  .tag.pink { background: rgba(255,77,141,0.1); border-color: rgba(255,77,141,0.3); color: var(--accent3); }
+
+  /* LOADING */
+  .loading {
+    display: flex; align-items: center; gap: 12px;
+    padding: 16px; color: var(--text-muted); font-size: 13px;
+  }
+  .spinner {
+    width: 20px; height: 20px; border-radius: 50%;
+    border: 2px solid rgba(124,92,252,0.2);
+    border-top-color: var(--accent);
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* VOICE PANEL */
+  .voice-area {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 24px; text-align: center;
+    margin-bottom: 16px;
+  }
+
+  .voice-orb {
+    width: 100px; height: 100px; border-radius: 50%;
+    background: linear-gradient(135deg, #7c5cfc, #00e5ff);
+    margin: 0 auto 20px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 40px; cursor: pointer;
+    transition: all 0.3s;
+    box-shadow: 0 0 0 0 rgba(124,92,252,0.4);
+  }
+  .voice-orb.listening {
+    animation: voice-pulse 1s ease infinite;
+    box-shadow: 0 0 40px rgba(124,92,252,0.8);
+  }
+  @keyframes voice-pulse {
+    0% { box-shadow: 0 0 0 0 rgba(124,92,252,0.7); }
+    70% { box-shadow: 0 0 0 30px rgba(124,92,252,0); }
+    100% { box-shadow: 0 0 0 0 rgba(124,92,252,0); }
+  }
+
+  .voice-status {
+    font-size: 12px; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--text-muted); margin-bottom: 12px;
+  }
+  .voice-transcript {
+    font-size: 15px; line-height: 1.7; color: var(--text);
+    min-height: 60px; padding: 16px;
+    background: var(--surface2); border-radius: 10px;
+    border: 1px solid var(--border);
+    text-align: left;
+  }
+
+  /* HISTORY PANEL */
+  .history-list { display: flex; flex-direction: column; gap: 12px; }
+
+  .history-item {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px;
+    display: flex; gap: 14px; align-items: flex-start;
+    transition: all 0.2s; cursor: pointer;
+  }
+  .history-item:hover { border-color: var(--accent); box-shadow: var(--glow); }
+
+  .history-thumb {
+    width: 56px; height: 56px; border-radius: 10px;
+    object-fit: cover; flex-shrink: 0;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px;
+  }
+
+  .history-info { flex: 1; min-width: 0; }
+  .history-title { font-size: 13px; font-weight: 700; margin-bottom: 4px; color: var(--text); }
+  .history-excerpt { font-size: 12px; color: var(--text-muted); line-height: 1.5; 
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .history-meta { font-size: 10px; color: var(--text-muted); margin-top: 6px; 
+    display: flex; align-items: center; gap: 8px; }
+
+  .history-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+  /* TRANSLATE */
+  .translate-area {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px; margin-bottom: 16px;
+  }
+
+  .lang-selector { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+  .lang-select {
+    flex: 1; padding: 10px 14px; border-radius: 10px;
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); font-family: var(--font-mono); font-size: 13px;
+    cursor: pointer; appearance: none;
+  }
+
+  .swap-btn {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: rgba(124,92,252,0.1); border: 1px solid rgba(124,92,252,0.3);
+    color: var(--accent); font-size: 18px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all 0.2s;
+    flex-shrink: 0;
+  }
+  .swap-btn:hover { background: rgba(124,92,252,0.3); }
+
+  textarea {
+    width: 100%; padding: 14px; border-radius: 10px;
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); font-family: var(--font-mono); font-size: 14px;
+    resize: none; min-height: 120px; line-height: 1.7;
+    transition: border-color 0.2s;
+  }
+  textarea:focus { outline: none; border-color: var(--accent); }
+
+  /* BUTTONS */
+  .btn {
+    padding: 12px 20px; border-radius: 12px;
+    font-family: var(--font-mono); font-size: 12px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 1px;
+    cursor: pointer; transition: all 0.2s;
+    border: none; display: inline-flex; align-items: center; gap: 8px;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #7c5cfc, #6040e8);
+    color: #fff;
+    box-shadow: 0 4px 20px rgba(124,92,252,0.3);
+  }
+  .btn-primary:hover { box-shadow: 0 4px 30px rgba(124,92,252,0.6); transform: translateY(-1px); }
+  .btn-secondary {
+    background: var(--surface2); border: 1px solid var(--border); color: var(--text);
+  }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-danger { background: rgba(255,77,141,0.1); border: 1px solid rgba(255,77,141,0.3); color: var(--accent3); }
+  .btn-danger:hover { background: rgba(255,77,141,0.3); }
+  .btn-sm { padding: 8px 14px; font-size: 11px; border-radius: 8px; }
+  .btn-icon { padding: 8px; border-radius: 8px; }
+
+  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  /* MODAL */
+  .modal-bg {
+    position: fixed; inset: 0; z-index: 1000;
+    background: rgba(0,0,0,0.85); backdrop-filter: blur(6px);
+    display: none; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .modal-bg.show { display: flex; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 20px; padding: 28px; width: 100%; max-width: 500px;
+    animation: fadeIn 0.3s ease; max-height: 80vh; overflow-y: auto;
+  }
+  .modal-title {
+    font-family: var(--font-head); font-size: 22px; font-weight: 700;
+    margin-bottom: 20px; color: var(--text);
+  }
+
+  /* TOAST */
+  #toast {
+    position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%);
+    z-index: 9999; padding: 12px 22px; border-radius: 12px;
+    background: var(--surface2); border: 1px solid var(--border);
+    font-size: 13px; color: var(--text);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+    opacity: 0; transition: all 0.3s; pointer-events: none;
+    white-space: nowrap;
+  }
+  #toast.show { opacity: 1; }
+
+  /* SECTION TITLE */
+  .section-title {
+    font-family: var(--font-head); font-size: 16px; font-weight: 700;
+    color: var(--text); margin-bottom: 14px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .section-title::after {
+    content: ''; flex: 1; height: 1px;
+    background: linear-gradient(90deg, var(--border), transparent);
+  }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  /* FEATURE CARDS */
+  .feature-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 18px;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .feature-card:hover { border-color: var(--accent); box-shadow: var(--glow); transform: translateY(-2px); }
+
+  .feature-icon { font-size: 28px; margin-bottom: 10px; }
+  .feature-title { font-family: var(--font-head); font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+  .feature-desc { font-size: 11px; color: var(--text-muted); line-height: 1.5; }
+
+  /* API KEY */
+  .api-field {
+    width: 100%; padding: 12px; border-radius: 10px;
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); font-family: var(--font-mono); font-size: 13px;
+    margin-bottom: 12px;
+  }
+  .api-field:focus { outline: none; border-color: var(--accent); }
+
+  /* SETTINGS */
+  .setting-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 0; border-bottom: 1px solid var(--border);
+  }
+  .setting-label { font-size: 13px; color: var(--text); }
+  .setting-desc { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+  .toggle {
+    width: 44px; height: 24px; border-radius: 12px;
+    background: var(--surface2); border: 1px solid var(--border);
+    cursor: pointer; transition: all 0.3s; position: relative; flex-shrink: 0;
+  }
+  .toggle::after {
+    content: ''; position: absolute; top: 3px; left: 3px;
+    width: 16px; height: 16px; border-radius: 50%;
+    background: var(--text-muted); transition: all 0.3s;
+  }
+  .toggle.on { background: var(--accent); border-color: var(--accent); }
+  .toggle.on::after { left: 23px; background: #fff; }
+
+  /* BOTTOM NAV */
+  .bottom-nav {
+    display: none; /* using tabs at top instead */
+  }
+
+  /* EMPTY STATE */
+  .empty-state {
+    text-align: center; padding: 60px 20px;
+    color: var(--text-muted);
+  }
+  .empty-icon { font-size: 48px; margin-bottom: 16px; opacity: 0.5; }
+  .empty-title { font-family: var(--font-head); font-size: 18px; margin-bottom: 8px; color: var(--text); }
+  .empty-desc { font-size: 13px; line-height: 1.6; }
+
+  /* SEARCH BAR */
+  .search-bar {
+    display: flex; gap: 10px; margin-bottom: 16px;
+  }
+  .search-input {
+    flex: 1; padding: 12px 16px; border-radius: 12px;
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--text); font-family: var(--font-mono); font-size: 14px;
+  }
+  .search-input:focus { outline: none; border-color: var(--accent); }
+
+  /* PROGRESS BAR */
+  .progress-bar {
+    height: 3px; background: var(--surface2); border-radius: 3px; overflow: hidden;
+    margin-bottom: 8px;
+  }
+  .progress-fill {
+    height: 100%; background: linear-gradient(90deg, #7c5cfc, #00e5ff);
+    border-radius: 3px; transition: width 0.5s ease;
+  }
+
+  /* Responsivo */
+  @media (max-width: 380px) {
+    .grid-2 { grid-template-columns: 1fr; }
+    .capture-btn { width: 60px; height: 60px; font-size: 24px; }
+  }
+
+  /* iOS safe area */
+  main { padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+  header { padding-top: max(16px, env(safe-area-inset-top)); }
+
+  /* Scan animation for realtime */
+  .realtime-badge {
+    position: absolute; top: 12px; right: 12px;
+    background: rgba(0,229,100,0.2); border: 1px solid rgba(0,229,100,0.4);
+    border-radius: 20px; padding: 4px 10px; font-size: 10px;
+    color: #00e564; letter-spacing: 1px; text-transform: uppercase;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .realtime-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: #00e564; animation: blink 1s ease infinite;
+  }
+  @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.2; } }
+
+  /* Canvas for photo */
+  #photoCanvas { display: none; }
+</style>
+</head>
+<body>
+
+<!-- SPLASH SCREEN -->
+<div id="splash">
+  <div class="splash-logo">🔮</div>
+  <div class="splash-title">VisioAI</div>
+  <div class="splash-sub">Ver é Entender</div>
+  <div class="splash-bar"><div class="splash-bar-fill" id="splashFill"></div></div>
+</div>
+
+<!-- API KEY MODAL -->
+<div class="modal-bg" id="apiModal">
+  <div class="modal">
+    <div class="modal-title">🔑 Configurar API</div>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:20px;line-height:1.6;">
+      Para usar as funcionalidades de IA, insira sua chave da API Anthropic Claude. 
+      Ela fica salva apenas no seu dispositivo.
+    </p>
+    <label style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);display:block;margin-bottom:6px;">API Key Anthropic</label>
+    <input type="password" class="api-field" id="apiKeyInput" placeholder="sk-ant-api03-...">
+    <div class="row">
+      <button class="btn btn-primary" onclick="saveApiKey()">💾 Salvar</button>
+      <button class="btn btn-secondary" onclick="closeApiModal()">Cancelar</button>
+    </div>
+    <p style="font-size:11px;color:var(--text-muted);margin-top:14px;">
+      ⓘ Obtenha sua chave em <strong>console.anthropic.com</strong>
+    </p>
+  </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal-bg" id="editModal">
+  <div class="modal">
+    <div class="modal-title">✏️ Editar Registro</div>
+    <input type="hidden" id="editId">
+    <label style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);display:block;margin-bottom:6px;">Título</label>
+    <input type="text" class="api-field" id="editTitle">
+    <label style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);display:block;margin-bottom:6px;margin-top:12px;">Conteúdo</label>
+    <textarea id="editContent" style="height:160px;margin-bottom:16px;"></textarea>
+    <div class="row">
+      <button class="btn btn-primary" onclick="saveEdit()">💾 Salvar</button>
+      <button class="btn btn-secondary" onclick="closeEditModal()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- DETAIL MODAL -->
+<div class="modal-bg" id="detailModal">
+  <div class="modal">
+    <div class="modal-title" id="detailTitle"></div>
+    <div id="detailContent" style="font-size:14px;line-height:1.8;color:var(--text);margin-bottom:20px;"></div>
+    <div class="row">
+      <button class="btn btn-secondary btn-sm" onclick="speakText(document.getElementById('detailContent').innerText)">🔊 Ouvir</button>
+      <button class="btn btn-secondary btn-sm" onclick="editFromDetail()">✏️ Editar</button>
+      <button class="btn btn-danger btn-sm" onclick="deleteFromDetail()">🗑️ Excluir</button>
+      <button class="btn btn-secondary btn-sm" onclick="closeDetailModal()">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<canvas id="photoCanvas"></canvas>
+<div id="toast"></div>
+
+<div id="app">
+  <header>
+    <div class="logo-mark">
+      <div class="logo-icon">🔮</div>
+      <div class="logo-text">VisioAI</div>
+    </div>
+    <div class="header-actions">
+      <div class="icon-btn" onclick="showApiModal()" title="Configurar API">🔑</div>
+      <div class="icon-btn" onclick="switchTab('settings')" title="Configurações">⚙️</div>
+    </div>
+  </header>
+
+  <div class="tab-bar">
+    <div class="tab active" data-tab="camera" onclick="switchTab('camera')">📷 Câmera</div>
+    <div class="tab" data-tab="voice" onclick="switchTab('voice')">🎤 Voz</div>
+    <div class="tab" data-tab="translate" onclick="switchTab('translate')">🌐 Traduzir</div>
+    <div class="tab" data-tab="search" onclick="switchTab('search')">🔍 Buscar</div>
+    <div class="tab" data-tab="history" onclick="switchTab('history')">📚 Histórico</div>
+    <div class="tab" data-tab="settings" onclick="switchTab('settings')">⚙️ Config</div>
+  </div>
+
+  <main>
+
+    <!-- ===== CAMERA PANEL ===== -->
+    <div class="panel active" id="panel-camera">
+      <div class="camera-container" id="cameraContainer">
+        <video id="video" autoplay playsinline muted></video>
+        <canvas id="overlayCanvas" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;"></canvas>
+        <div class="camera-overlay">
+          <div class="camera-label" id="cameraLabel">🎯 Aponte para algo</div>
+          <div class="scan-frame">
+            <div class="corner-tl"></div>
+            <div class="corner-br"></div>
+            <div class="scan-line"></div>
+          </div>
+          <div class="camera-mode-bar" id="modeBar">
+            <div class="mode-chip active" data-mode="analyze" onclick="setMode('analyze')">🔍 Analisar</div>
+            <div class="mode-chip" data-mode="translate" onclick="setMode('translate')">🌐 Traduzir</div>
+            <div class="mode-chip" data-mode="qrcode" onclick="setMode('qrcode')">📊 QR/Código</div>
+            <div class="mode-chip" data-mode="math" onclick="setMode('math')">🧮 Calcular</div>
+          </div>
+        </div>
+        <div class="realtime-badge" id="realtimeBadge" style="display:none;">
+          <div class="realtime-dot"></div>TEMPO REAL
+        </div>
+      </div>
+
+      <div class="capture-row">
+        <div class="side-btn" onclick="toggleFlash()" id="flashBtn" title="Flash">💡</div>
+        <div class="capture-btn" onclick="capturePhoto()" title="Capturar">📸</div>
+        <div class="side-btn" onclick="flipCamera()" title="Virar câmera">🔄</div>
+      </div>
+
+      <div id="result" class="result-card">
+        <div class="result-header">
+          <div class="result-type" id="resultType">🔍 ANÁLISE</div>
+          <div class="result-actions">
+            <button class="btn btn-secondary btn-sm btn-icon" onclick="speakResult()" title="Ouvir">🔊</button>
+            <button class="btn btn-secondary btn-sm btn-icon" onclick="copyResult()" title="Copiar">📋</button>
+            <button class="btn btn-primary btn-sm" onclick="saveResult()">💾 Salvar</button>
+          </div>
+        </div>
+        <img id="resultImage" class="result-image" style="display:none;">
+        <div class="result-body" id="resultBody"></div>
+        <div class="tag-row" id="resultTags"></div>
+      </div>
+
+      <div id="loadingCard" class="result-card show" style="display:none;">
+        <div class="loading">
+          <div class="spinner"></div>
+          <span id="loadingMsg">Analisando com IA...</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+      </div>
+    </div>
+
+    <!-- ===== VOICE PANEL ===== -->
+    <div class="panel" id="panel-voice">
+      <div class="section-title">🎤 Assistente de Voz</div>
+
+      <div class="voice-area">
+        <div class="voice-orb" id="voiceOrb" onclick="toggleVoice()">🎤</div>
+        <div class="voice-status" id="voiceStatus">Toque para falar</div>
+        <div class="voice-transcript" id="voiceTranscript">O que você quer perguntar?</div>
+      </div>
+
+      <div id="voiceResult" class="result-card">
+        <div class="result-header">
+          <div class="result-type">🤖 RESPOSTA IA</div>
+          <div class="result-actions">
+            <button class="btn btn-secondary btn-sm btn-icon" onclick="speakText(document.getElementById('voiceResultBody').innerText)">🔊</button>
+            <button class="btn btn-primary btn-sm" onclick="saveVoiceResult()">💾</button>
+          </div>
+        </div>
+        <div class="result-body" id="voiceResultBody"></div>
+      </div>
+
+      <div class="section-title" style="margin-top:20px;">💡 Exemplos de Comandos</div>
+      <div class="grid-2">
+        <div class="feature-card" onclick="setVoiceDemo('O que é fotossíntese?')">
+          <div class="feature-icon">🌱</div>
+          <div class="feature-title">Definição</div>
+          <div class="feature-desc">"O que é fotossíntese?"</div>
+        </div>
+        <div class="feature-card" onclick="setVoiceDemo('Me dê uma receita de bolo de chocolate')">
+          <div class="feature-icon">🍰</div>
+          <div class="feature-title">Receitas</div>
+          <div class="feature-desc">"Receita de bolo de chocolate"</div>
+        </div>
+        <div class="feature-card" onclick="setVoiceDemo('Traduza para inglês: Bom dia, como vai?')">
+          <div class="feature-icon">🌐</div>
+          <div class="feature-title">Tradução</div>
+          <div class="feature-desc">"Traduza para inglês..."</div>
+        </div>
+        <div class="feature-card" onclick="setVoiceDemo('Resolva: 2x + 5 = 15')">
+          <div class="feature-icon">🧮</div>
+          <div class="feature-title">Matemática</div>
+          <div class="feature-desc">"Resolva 2x + 5 = 15"</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== TRANSLATE PANEL ===== -->
+    <div class="panel" id="panel-translate">
+      <div class="section-title">🌐 Tradução de Texto</div>
+
+      <div class="translate-area">
+        <div class="lang-selector">
+          <select class="lang-select" id="fromLang">
+            <option value="auto">🔍 Detectar</option>
+            <option value="pt">🇧🇷 Português</option>
+            <option value="en">🇺🇸 Inglês</option>
+            <option value="es">🇪🇸 Espanhol</option>
+            <option value="fr">🇫🇷 Francês</option>
+            <option value="de">🇩🇪 Alemão</option>
+            <option value="it">🇮🇹 Italiano</option>
+            <option value="ja">🇯🇵 Japonês</option>
+            <option value="ko">🇰🇷 Coreano</option>
+            <option value="zh">🇨🇳 Chinês</option>
+            <option value="ar">🇸🇦 Árabe</option>
+            <option value="ru">🇷🇺 Russo</option>
+          </select>
+          <div class="swap-btn" onclick="swapLangs()">⇄</div>
+          <select class="lang-select" id="toLang">
+            <option value="en">🇺🇸 Inglês</option>
+            <option value="pt" selected>🇧🇷 Português</option>
+            <option value="es">🇪🇸 Espanhol</option>
+            <option value="fr">🇫🇷 Francês</option>
+            <option value="de">🇩🇪 Alemão</option>
+            <option value="it">🇮🇹 Italiano</option>
+            <option value="ja">🇯🇵 Japonês</option>
+            <option value="ko">🇰🇷 Coreano</option>
+            <option value="zh">🇨🇳 Chinês</option>
+            <option value="ar">🇸🇦 Árabe</option>
+            <option value="ru">🇷🇺 Russo</option>
+          </select>
+        </div>
+        <textarea id="translateInput" placeholder="Digite o texto para traduzir..." rows="4"></textarea>
+        <div class="row" style="margin-top:12px;">
+          <button class="btn btn-primary" onclick="translateText()">🌐 Traduzir</button>
+          <button class="btn btn-secondary" onclick="speakText(document.getElementById('translateInput').value)">🔊 Ouvir</button>
+          <button class="btn btn-secondary" onclick="startVoiceForTranslate()">🎤 Ditado</button>
+        </div>
+      </div>
+
+      <div id="translateResult" class="result-card">
+        <div class="result-header">
+          <div class="result-type">🌐 TRADUÇÃO</div>
+          <div class="result-actions">
+            <button class="btn btn-secondary btn-sm btn-icon" onclick="speakText(document.getElementById('translateResultBody').innerText)">🔊</button>
+            <button class="btn btn-secondary btn-sm btn-icon" onclick="copyText(document.getElementById('translateResultBody').innerText)">📋</button>
+            <button class="btn btn-primary btn-sm" onclick="saveTranslation()">💾</button>
+          </div>
+        </div>
+        <div class="result-body" id="translateResultBody"></div>
+      </div>
+
+      <div class="section-title" style="margin-top:20px;">📷 Traduzir Imagem</div>
+      <div class="feature-card" onclick="switchTab('camera');setMode('translate')">
+        <div class="feature-icon">📷</div>
+        <div class="feature-title">Tradução por Câmera</div>
+        <div class="feature-desc">Aponte a câmera para qualquer texto e receba a tradução em tempo real</div>
+      </div>
+    </div>
+
+    <!-- ===== SEARCH PANEL ===== -->
+    <div class="panel" id="panel-search">
+      <div class="section-title">🔍 Busca Inteligente</div>
+
+      <div class="search-bar">
+        <input type="text" class="search-input" id="searchInput" placeholder="O que você quer saber?" 
+               onkeydown="if(event.key==='Enter')doSearch()">
+        <button class="btn btn-primary" onclick="doSearch()">🔍</button>
+        <button class="btn btn-secondary btn-icon" onclick="startVoiceForSearch()">🎤</button>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:16px;">
+        <div class="mode-chip" style="border-radius:10px;padding:12px;text-align:center;" onclick="setSearchMode('general')">🌐 Geral</div>
+        <div class="mode-chip active" style="border-radius:10px;padding:12px;text-align:center;" onclick="setSearchMode('explain')">📖 Explicar</div>
+        <div class="mode-chip" style="border-radius:10px;padding:12px;text-align:center;" onclick="setSearchMode('code')">💻 Código</div>
+        <div class="mode-chip" style="border-radius:10px;padding:12px;text-align:center;" onclick="setSearchMode('compare')">⚖️ Comparar</div>
+      </div>
+
+      <div id="searchResult" class="result-card">
+        <div class="result-header">
+          <div class="result-type" id="searchResultType">🔍 RESULTADO</div>
+          <div class="result-actions">
+            <button class="btn btn-secondary btn-sm btn-icon" onclick="speakText(document.getElementById('searchResultBody').innerText)">🔊</button>
+            <button class="btn btn-primary btn-sm" onclick="saveSearch()">💾</button>
+          </div>
+        </div>
+        <div class="result-body" id="searchResultBody"></div>
+        <div class="tag-row" id="searchTags"></div>
+      </div>
+    </div>
+
+    <!-- ===== HISTORY PANEL ===== -->
+    <div class="panel" id="panel-history">
+      <div class="section-title">📚 Histórico Salvo</div>
+
+      <div class="search-bar">
+        <input type="text" class="search-input" id="historySearch" placeholder="Filtrar histórico..."
+               oninput="filterHistory()">
+      </div>
+
+      <div id="historyList" class="history-list"></div>
+    </div>
+
+    <!-- ===== SETTINGS PANEL ===== -->
+    <div class="panel" id="panel-settings">
+      <div class="section-title">⚙️ Configurações</div>
+
+      <div class="translate-area">
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">🔊 Leitura Automática</div>
+            <div class="setting-desc">Ler resultados automaticamente em voz</div>
+          </div>
+          <div class="toggle" id="toggleAutoSpeak" onclick="toggleSetting('autoSpeak')"></div>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">💾 Auto-Salvar Análises</div>
+            <div class="setting-desc">Salvar capturas automaticamente no histórico</div>
+          </div>
+          <div class="toggle" id="toggleAutoSave" onclick="toggleSetting('autoSave')"></div>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">⚡ Análise em Tempo Real</div>
+            <div class="setting-desc">Analisar continuamente o que a câmera vê</div>
+          </div>
+          <div class="toggle" id="toggleRealtime" onclick="toggleSetting('realtime')"></div>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">🌐 Idioma de Resposta</div>
+            <div class="setting-desc">Idioma para respostas da IA</div>
+          </div>
+          <select class="lang-select" id="responseLang" onchange="saveSetting('responseLang', this.value)" style="width:140px;">
+            <option value="pt-BR">🇧🇷 Português</option>
+            <option value="en">🇺🇸 Inglês</option>
+            <option value="es">🇪🇸 Espanhol</option>
+          </select>
+        </div>
+        <div class="setting-row" style="border:none;">
+          <div>
+            <div class="setting-label">🔑 API Key</div>
+            <div class="setting-desc" id="apiStatus">Não configurada</div>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="showApiModal()">Configurar</button>
+        </div>
+      </div>
+
+      <div class="section-title" style="margin-top:20px;">📊 Estatísticas</div>
+      <div class="grid-2">
+        <div class="feature-card" style="text-align:center;">
+          <div style="font-size:32px;font-weight:800;color:var(--accent);" id="statCaptures">0</div>
+          <div style="font-size:12px;color:var(--text-muted);">Capturas</div>
+        </div>
+        <div class="feature-card" style="text-align:center;">
+          <div style="font-size:32px;font-weight:800;color:var(--accent2);" id="statSaved">0</div>
+          <div style="font-size:12px;color:var(--text-muted);">Salvos</div>
+        </div>
+        <div class="feature-card" style="text-align:center;">
+          <div style="font-size:32px;font-weight:800;color:var(--accent3);" id="statTranslations">0</div>
+          <div style="font-size:12px;color:var(--text-muted);">Traduções</div>
+        </div>
+        <div class="feature-card" style="text-align:center;">
+          <div style="font-size:32px;font-weight:800;color:#00e564;" id="statSearches">0</div>
+          <div style="font-size:12px;color:var(--text-muted);">Buscas</div>
+        </div>
+      </div>
+
+      <div style="margin-top:20px;">
+        <button class="btn btn-danger" onclick="clearHistory()" style="width:100%;justify-content:center;">
+          🗑️ Limpar Todo o Histórico
+        </button>
+      </div>
+
+      <div class="section-title" style="margin-top:20px;">ℹ️ Sobre</div>
+      <div class="translate-area">
+        <div style="text-align:center;padding:10px 0;">
+          <div style="font-size:40px;margin-bottom:12px;">🔮</div>
+          <div style="font-family:var(--font-head);font-size:22px;font-weight:800;background:linear-gradient(135deg,#7c5cfc,#00e5ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">VisioAI</div>
+          <div style="color:var(--text-muted);font-size:12px;margin-top:4px;">Versão 1.0.0 • PWA</div>
+          <div style="color:var(--text-muted);font-size:12px;margin-top:8px;line-height:1.6;">
+            Seu assistente visual inteligente.<br>
+            Powered by Claude AI (Anthropic)
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+// ===========================
+// STATE
+// ===========================
+let stream = null;
+let facingMode = 'environment';
+let currentMode = 'analyze';
+let currentPhoto = null;
+let isListening = false;
+let recognition = null;
+let synthUtterance = null;
+let realtimeInterval = null;
+let currentDetailId = null;
+let searchMode = 'explain';
+let stats = { captures: 0, saved: 0, translations: 0, searches: 0 };
+let settings = {
+  autoSpeak: false,
+  autoSave: false,
+  realtime: false,
+  responseLang: 'pt-BR'
+};
+
+// DB
+let db = {
+  history: []
+};
+
+// ===========================
+// INIT
+// ===========================
+window.addEventListener('load', async () => {
+  loadData();
+  loadSettings();
+  updateStats();
+  updateApiStatus();
+  renderHistory();
+
+  const fill = document.getElementById('splashFill');
+  fill.style.width = '100%';
+
+  setTimeout(async () => {
+    document.getElementById('splash').classList.add('hide');
+    await startCamera();
+    if (!getApiKey()) showApiModal();
+  }, 2200);
+
+  // Service Worker
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+
+  // Setup voice recognition
+  setupSpeechRecognition();
+});
+
+// ===========================
+// CAMERA
+// ===========================
+async function startCamera() {
+  try {
+    if (stream) { stream.getTracks().forEach(t => t.stop()); }
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode, width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: false
+    });
+    document.getElementById('video').srcObject = stream;
+  } catch (err) {
+    showToast('❌ Câmera não disponível: ' + err.message);
+  }
+}
+
+async function flipCamera() {
+  facingMode = facingMode === 'environment' ? 'user' : 'environment';
+  await startCamera();
+  showToast(facingMode === 'user' ? '🤳 Câmera frontal' : '📷 Câmera traseira');
+}
+
+function toggleFlash() {
+  if (!stream) return;
+  const track = stream.getVideoTracks()[0];
+  if (!track) return;
+  const caps = track.getCapabilities();
+  if (!caps.torch) { showToast('💡 Flash não disponível'); return; }
+  const settings = track.getSettings();
+  track.applyConstraints({ advanced: [{ torch: !settings.torch }] });
+  showToast(settings.torch ? '💡 Flash desligado' : '💡 Flash ligado');
+}
+
+function capturePhoto() {
+  const video = document.getElementById('video');
+  const canvas = document.getElementById('photoCanvas');
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(video, 0, 0);
+  currentPhoto = canvas.toDataURL('image/jpeg', 0.85);
+
+  const img = document.getElementById('resultImage');
+  img.src = currentPhoto;
+  img.style.display = 'block';
+
+  stats.captures++;
+  saveData();
+
+  analyzeWithAI(currentPhoto, currentMode);
+}
+
+// ===========================
+// MODES
+// ===========================
+function setMode(mode) {
+  currentMode = mode;
+  document.querySelectorAll('.mode-chip').forEach(c => c.classList.remove('active'));
+  document.querySelector(`[data-mode="${mode}"]`)?.classList.add('active');
+
+  const labels = {
+    analyze: '🔍 Aponte para algo',
+    translate: '🌐 Texto para traduzir',
+    qrcode: '📊 QR Code / Código de barras',
+    math: '🧮 Equação ou problema'
+  };
+  document.getElementById('cameraLabel').textContent = labels[mode] || '🎯 Aponte para algo';
+}
+
+// ===========================
+// AI ANALYSIS
+// ===========================
+async function analyzeWithAI(imageData, mode) {
+  const apiKey = getApiKey();
+  if (!apiKey) { showApiModal(); return; }
+
+  showLoading(true);
+  hideResult();
+
+  const prompts = {
+    analyze: `Você é um assistente visual inteligente. Analise esta imagem e forneça:
+1. 🏷️ **O que é**: Descrição clara e detalhada do que está na imagem
+2. 📋 **Informações**: Detalhes relevantes, contexto e fatos interessantes
+3. 💡 **Curiosidades**: Informações extras úteis ou curiosas
+4. 🏷️ **Tags**: Liste 5-8 palavras-chave relevantes na última linha no formato: TAGS: palavra1, palavra2, ...
+Responda em ${settings.responseLang === 'pt-BR' ? 'português' : settings.responseLang === 'en' ? 'inglês' : 'espanhol'}.`,
+
+    translate: `Você é um tradutor. Analise esta imagem, extraia todo o texto visível e:
+1. 📝 **Texto Original**: Transcreva exatamente o texto da imagem
+2. 🌐 **Tradução em Português**: Traduza para português brasileiro
+3. 📖 **Contexto**: Explique o contexto ou significado
+Responda em português.`,
+
+    qrcode: `Analise esta imagem e identifique qualquer código QR, código de barras, ISBN, código de produto, placa, ou qualquer código identificador. Forneça:
+1. 🔍 **Tipo de Código**: Que tipo de código é este
+2. 📊 **Informações do Código**: O que o código representa
+3. 🌐 **Busca**: Se for um produto, URL ou ISBN, forneça informações sobre ele
+4. 💡 **Como usar**: Como este código é utilizado
+Responda em português.`,
+
+    math: `Você é um professor de matemática. Analise esta imagem e resolva qualquer problema matemático, equação, cálculo ou expressão que apareça. Forneça:
+1. 📝 **Problema Identificado**: O que está escrito
+2. 🔢 **Solução Passo a Passo**: Resolva detalhadamente
+3. ✅ **Resultado Final**: A resposta clara
+4. 💡 **Conceito**: Explique o conceito matemático envolvido
+Responda em português.`
+  };
+
+  const modeLabels = {
+    analyze: '🔍 ANÁLISE', translate: '🌐 TRADUÇÃO',
+    qrcode: '📊 CÓDIGO/QR', math: '🧮 MATEMÁTICA'
+  };
+
+  try {
+    simulateProgress();
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({
+        model: 'claude-opus-4-5',
+        max_tokens: 1500,
+        messages: [{
+          role: 'user',
+          content: [
+            { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: imageData.split(',')[1] } },
+            { type: 'text', text: prompts[mode] }
+          ]
+        }]
+      })
+    });
+
+    const data = await response.json();
+    if (data.error) throw new Error(data.error.message);
+
+    const text = data.content[0].text;
+    showLoading(false);
+    showResult(text, modeLabels[mode]);
+
+    if (settings.autoSpeak) speakText(text.replace(/[*#]/g, ''));
+    if (settings.autoSave) {
+      autoSaveResult(text, modeLabels[mode], mode);
+    }
+
+  } catch (err) {
+    showLoading(false);
+    showResult('❌ Erro: ' + err.message, '⚠️ ERRO');
+    showToast('❌ ' + err.message);
+  }
+}
+
+// ===========================
+// VOICE
+// ===========================
+function setupSpeechRecognition() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return;
+  recognition = new SR();
+  recognition.lang = 'pt-BR';
+  recognition.continuous = false;
+  recognition.interimResults = true;
+
+  recognition.onresult = (e) => {
+    const transcript = Array.from(e.results).map(r => r[0].transcript).join('');
+    document.getElementById('voiceTranscript').textContent = transcript;
+    if (e.results[e.results.length - 1].isFinal) {
+      processVoiceCommand(transcript);
+    }
+  };
+
+  recognition.onend = () => {
+    isListening = false;
+    document.getElementById('voiceOrb').classList.remove('listening');
+    document.getElementById('voiceStatus').textContent = 'Toque para falar';
+  };
+
+  recognition.onerror = (e) => {
+    isListening = false;
+    document.getElementById('voiceOrb').classList.remove('listening');
+    document.getElementById('voiceStatus').textContent = 'Erro — tente novamente';
+  };
+}
+
+function toggleVoice() {
+  if (!recognition) { showToast('❌ Reconhecimento de voz não disponível'); return; }
+  if (isListening) {
+    recognition.stop();
+    isListening = false;
+  } else {
+    recognition.lang = 'pt-BR';
+    recognition.start();
+    isListening = true;
+    document.getElementById('voiceOrb').classList.add('listening');
+    document.getElementById('voiceStatus').textContent = '🔴 Ouvindo...';
+    document.getElementById('voiceTranscript').textContent = '...';
+  }
+}
+
+async function processVoiceCommand(text) {
+  document.getElementById('voiceStatus').textContent = '🤖 Processando...';
+  const apiKey = getApiKey();
+  if (!apiKey) { showApiModal(); return; }
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({
+        model: 'claude-opus-4-5',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: `Responda em português de forma clara e concisa: ${text}` }]
+      })
+    });
+
+    const data = await response.json();
+    if (data.error) throw new Error(data.error.message);
+    const result = data.content[0].text;
+    
+    document.getElementById('voiceResultBody').textContent = result;
+    document.getElementById('voiceResult').classList.add('show');
+    document.getElementById('voiceStatus').textContent = '✅ Concluído — toque para falar novamente';
+
+    if (settings.autoSpeak) speakText(result);
+    stats.searches++;
+    saveData();
+    updateStats();
+
+  } catch (err) {
+    document.getElementById('voiceStatus').textContent = '❌ Erro: ' + err.message;
+  }
+}
+
+function setVoiceDemo(text) {
+  document.getElementById('voiceTranscript').textContent = text;
+  processVoiceCommand(text);
+}
+
+// ===========================
+// TRANSLATION
+// ===========================
+async function translateText() {
+  const text = document.getElementById('translateInput').value.trim();
+  if (!text) { showToast('⚠️ Digite um texto para traduzir'); return; }
+  
+  const apiKey = getApiKey();
+  if (!apiKey) { showApiModal(); return; }
+
+  const from = document.getElementById('fromLang').value;
+  const to = document.getElementById('toLang').value;
+  const langNames = {
+    pt: 'Português', en: 'Inglês', es: 'Espanhol', fr: 'Francês',
+    de: 'Alemão', it: 'Italiano', ja: 'Japonês', ko: 'Coreano',
+    zh: 'Chinês', ar: 'Árabe', ru: 'Russo', auto: 'detectado'
+  };
+
+  showToast('🌐 Traduzindo...');
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({
+        model: 'claude-opus-4-5',
+        max_tokens: 800,
+        messages: [{
+          role: 'user',
+          content: `Traduza o seguinte texto ${from !== 'auto' ? `de ${langNames[from]}` : ''} para ${langNames[to]}. Forneça apenas a tradução, sem explicações extras:\n\n${text}`
+        }]
+      })
+    });
+
+    const data = await response.json();
+    if (data.error) throw new Error(data.error.message);
+    const result = data.content[0].text;
+    
+    document.getElementById('translateResultBody').textContent = result;
+    document.getElementById('translateResult').classList.add('show');
+
+    stats.translations++;
+    saveData();
+    updateStats();
+    showToast('✅ Traduzido!');
+
+  } catch (err) {
+    showToast('❌ ' + err.message);
+  }
+}
+
+function swapLangs() {
+  const from = document.getElementById('fromLang');
+  const to = document.getElementById('toLang');
+  const tmp = from.value;
+  if (tmp === 'auto') return;
+  from.value = to.value;
+  to.value = tmp;
+}
+
+// ===========================
+// SEARCH
+// ===========================
+function setSearchMode(mode) {
+  searchMode = mode;
+  document.querySelectorAll('#panel-search .mode-chip').forEach(c => c.classList.remove('active'));
+  event.target.classList.add('active');
+}
+
+async function doSearch() {
+  const query = document.getElementById('searchInput').value.trim();
+  if (!query) { showToast('⚠️ Digite sua pergunta'); return; }
+
+  const apiKey = getApiKey();
+  if (!apiKey) { showApiModal(); return; }
+
+  const modePrompts = {
+    general: `Responda em português de forma clara e informativa: ${query}`,
+    explain: `Explique em detalhes em português, como se fosse para alguém que não conhece o assunto: ${query}`,
+    code: `Explique e forneça código de exemplo em português: ${query}. Use formatação clara.`,
+    compare: `Faça uma comparação detalhada em português com prós e contras: ${query}`
+  };
+
+  const modeLabels = {
+    general: '🌐 RESULTADO', explain: '📖 EXPLICAÇÃO',
+    code: '💻 CÓDIGO', compare: '⚖️ COMPARAÇÃO'
+  };
+
+  showToast('🔍 Buscando...');
+  document.getElementById('searchResultType').textContent = modeLabels[searchMode];
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({
+        model: 'claude-opus-4-5',
+        max_tokens: 1200,
+        messages: [{ role: 'user', content: modePrompts[searchMode] }]
+      })
+    });
+
+    const data = await response.json();
+    if (data.error) throw new Error(data.error.message);
+    const result = data.content[0].text;
+
+    document.getElementById('searchResultBody').textContent = result;
+    document.getElementById('searchResult').classList.add('show');
+
+    stats.searches++;
+    saveData();
+    updateStats();
+    showToast('✅ Concluído!');
+
+    if (settings.autoSpeak) speakText(result);
+
+  } catch (err) {
+    showToast('❌ ' + err.message);
+  }
+}
+
+function startVoiceForSearch() {
+  if (!recognition) { showToast('❌ Voz não disponível'); return; }
+  recognition.lang = 'pt-BR';
+  recognition.onresult = (e) => {
+    const t = Array.from(e.results).map(r => r[0].transcript).join('');
+    document.getElementById('searchInput').value = t;
+    if (e.results[e.results.length - 1].isFinal) {
+      recognition.onresult = null;
+      doSearch();
+    }
+  };
+  recognition.start();
+  showToast('🎤 Fale sua busca...');
+}
+
+function startVoiceForTranslate() {
+  if (!recognition) { showToast('❌ Voz não disponível'); return; }
+  recognition.lang = 'pt-BR';
+  recognition.onresult = (e) => {
+    const t = Array.from(e.results).map(r => r[0].transcript).join('');
+    document.getElementById('translateInput').value = t;
+    if (e.results[e.results.length - 1].isFinal) {
+      recognition.onresult = null;
+      translateText();
+    }
+  };
+  recognition.start();
+  showToast('🎤 Dite o texto...');
+}
+
+// ===========================
+// TEXT TO SPEECH
+// ===========================
+function speakText(text) {
+  if (!window.speechSynthesis) { showToast('❌ TTS não disponível'); return; }
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text.substring(0, 3000));
+  utter.lang = settings.responseLang;
+  utter.rate = 0.9;
+  window.speechSynthesis.speak(utter);
+  showToast('🔊 Reproduzindo...');
+}
+
+function speakResult() { speakText(document.getElementById('resultBody').textContent); }
+
+// ===========================
+// RESULT UI
+// ===========================
+function showResult(text, type) {
+  const card = document.getElementById('result');
+  const body = document.getElementById('resultBody');
+  const typeEl = document.getElementById('resultType');
+  const tags = document.getElementById('resultTags');
+
+  // Extract tags
+  let displayText = text;
+  tags.innerHTML = '';
+  const tagMatch = text.match(/TAGS?:\s*(.+)$/im);
+  if (tagMatch) {
+    displayText = text.replace(tagMatch[0], '').trim();
+    tagMatch[1].split(',').forEach(tag => {
+      const el = document.createElement('span');
+      el.className = 'tag';
+      el.textContent = tag.trim();
+      tags.appendChild(el);
+    });
+  }
+
+  body.textContent = displayText;
+  typeEl.textContent = type;
+  card.classList.add('show');
+}
+
+function hideResult() {
+  document.getElementById('result').classList.remove('show');
+  document.getElementById('resultImage').style.display = 'none';
+}
+
+function showLoading(show) {
+  const card = document.getElementById('loadingCard');
+  card.style.display = show ? 'block' : 'none';
+  card.classList.toggle('show', show);
+}
+
+let progressTimer;
+function simulateProgress() {
+  let p = 0;
+  const fill = document.getElementById('progressFill');
+  clearInterval(progressTimer);
+  progressTimer = setInterval(() => {
+    p = Math.min(p + Math.random() * 15, 90);
+    fill.style.width = p + '%';
+  }, 400);
+  setTimeout(() => { clearInterval(progressTimer); fill.style.width = '100%'; }, 8000);
+}
+
+function copyResult() {
+  copyText(document.getElementById('resultBody').textContent);
+}
+
+function copyText(text) {
+  navigator.clipboard.writeText(text).then(() => showToast('📋 Copiado!')).catch(() => showToast('❌ Erro ao copiar'));
+}
+
+// ===========================
+// SAVE / HISTORY
+// ===========================
+function saveResult() {
+  const text = document.getElementById('resultBody').textContent;
+  const type = document.getElementById('resultType').textContent;
+  if (!text) { showToast('⚠️ Nada para salvar'); return; }
+  saveToHistory(text, type, 'camera', currentPhoto);
+}
+
+function saveVoiceResult() {
+  const text = document.getElementById('voiceResultBody').textContent;
+  if (!text) { showToast('⚠️ Nada para salvar'); return; }
+  saveToHistory(text, '🎤 VOZ', 'voice');
+}
+
+function saveTranslation() {
+  const text = document.getElementById('translateResultBody').textContent;
+  if (!text) { showToast('⚠️ Nada para salvar'); return; }
+  saveToHistory(text, '🌐 TRADUÇÃO', 'translate');
+}
+
+function saveSearch() {
+  const text = document.getElementById('searchResultBody').textContent;
+  if (!text) { showToast('⚠️ Nada para salvar'); return; }
+  saveToHistory(text, document.getElementById('searchResultType').textContent, 'search');
+}
+
+function autoSaveResult(text, type, mode) {
+  saveToHistory(text, type, mode, currentPhoto);
+}
+
+function saveToHistory(text, type, mode, image = null) {
+  const item = {
+    id: Date.now(),
+    title: type + ' — ' + new Date().toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }),
+    content: text,
+    type, mode, image,
+    date: new Date().toISOString()
+  };
+  db.history.unshift(item);
+  stats.saved++;
+  saveData();
+  updateStats();
+  renderHistory();
+  showToast('✅ Salvo no histórico!');
+}
+
+function renderHistory() {
+  const list = document.getElementById('historyList');
+  const filter = document.getElementById('historySearch').value.toLowerCase();
+  const items = db.history.filter(i => !filter || i.title.toLowerCase().includes(filter) || i.content.toLowerCase().includes(filter));
+
+  if (items.length === 0) {
+    list.innerHTML = `<div class="empty-state">
+      <div class="empty-icon">📭</div>
+      <div class="empty-title">Histórico vazio</div>
+      <div class="empty-desc">Suas análises, traduções e buscas salvas aparecerão aqui.</div>
+    </div>`;
+    return;
+  }
+
+  list.innerHTML = items.map(item => `
+    <div class="history-item" onclick="openDetail(${item.id})">
+      <div class="history-thumb">
+        ${item.image ? `<img src="${item.image}" style="width:100%;height:100%;object-fit:cover;border-radius:8px;">` : getTypeEmoji(item.mode)}
+      </div>
+      <div class="history-info">
+        <div class="history-title">${escHtml(item.title)}</div>
+        <div class="history-excerpt">${escHtml(item.content.substring(0, 80))}...</div>
+        <div class="history-meta">
+          <span>${formatDate(item.date)}</span>
+          <span class="tag" style="font-size:9px;padding:2px 6px;">${item.type}</span>
+        </div>
+      </div>
+      <div class="history-actions" onclick="event.stopPropagation()">
+        <button class="btn btn-secondary btn-sm btn-icon" onclick="editItem(${item.id})" title="Editar">✏️</button>
+        <button class="btn btn-danger btn-sm btn-icon" onclick="deleteItem(${item.id})" title="Excluir">🗑️</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function filterHistory() { renderHistory(); }
+
+function getTypeEmoji(mode) {
+  const map = { camera:'📷', voice:'🎤', translate:'🌐', search:'🔍' };
+  return map[mode] || '📄';
+}
+
+function formatDate(iso) {
+  return new Date(iso).toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' });
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function openDetail(id) {
+  const item = db.history.find(i => i.id === id);
+  if (!item) return;
+  currentDetailId = id;
+  document.getElementById('detailTitle').textContent = item.title;
+  document.getElementById('detailContent').textContent = item.content;
+  document.getElementById('detailModal').classList.add('show');
+}
+
+function closeDetailModal() {
+  document.getElementById('detailModal').classList.remove('show');
+  currentDetailId = null;
+}
+
+function editFromDetail() {
+  closeDetailModal();
+  editItem(currentDetailId);
+}
+
+function deleteFromDetail() {
+  deleteItem(currentDetailId);
+  closeDetailModal();
+}
+
+function editItem(id) {
+  const item = db.history.find(i => i.id === id);
+  if (!item) return;
+  document.getElementById('editId').value = id;
+  document.getElementById('editTitle').value = item.title;
+  document.getElementById('editContent').value = item.content;
+  document.getElementById('editModal').classList.add('show');
+}
+
+function saveEdit() {
+  const id = parseInt(document.getElementById('editId').value);
+  const item = db.history.find(i => i.id === id);
+  if (!item) return;
+  item.title = document.getElementById('editTitle').value;
+  item.content = document.getElementById('editContent').value;
+  saveData();
+  renderHistory();
+  closeEditModal();
+  showToast('✅ Editado com sucesso!');
+}
+
+function closeEditModal() {
+  document.getElementById('editModal').classList.remove('show');
+}
+
+function deleteItem(id) {
+  if (!confirm('Excluir este item?')) return;
+  db.history = db.history.filter(i => i.id !== id);
+  stats.saved = Math.max(0, stats.saved - 1);
+  saveData();
+  renderHistory();
+  updateStats();
+  showToast('🗑️ Excluído!');
+}
+
+function clearHistory() {
+  if (!confirm('Limpar TODO o histórico? Esta ação não pode ser desfeita.')) return;
+  db.history = [];
+  stats = { captures: 0, saved: 0, translations: 0, searches: 0 };
+  saveData();
+  renderHistory();
+  updateStats();
+  showToast('🗑️ Histórico limpo!');
+}
+
+// ===========================
+// SETTINGS
+// ===========================
+function toggleSetting(key) {
+  settings[key] = !settings[key];
+  const el = document.getElementById('toggle' + key.charAt(0).toUpperCase() + key.slice(1));
+  if (el) el.classList.toggle('on', settings[key]);
+  saveSetting(key, settings[key]);
+
+  if (key === 'realtime') {
+    if (settings.realtime) startRealtimeAnalysis();
+    else stopRealtimeAnalysis();
+  }
+}
+
+function saveSetting(key, value) {
+  settings[key] = value;
+  localStorage.setItem('visioai_settings', JSON.stringify(settings));
+}
+
+function loadSettings() {
+  const saved = localStorage.getItem('visioai_settings');
+  if (saved) Object.assign(settings, JSON.parse(saved));
+  
+  Object.keys(settings).forEach(key => {
+    const el = document.getElementById('toggle' + key.charAt(0).toUpperCase() + key.slice(1));
+    if (el && typeof settings[key] === 'boolean') el.classList.toggle('on', settings[key]);
+  });
+
+  const rl = document.getElementById('responseLang');
+  if (rl) rl.value = settings.responseLang;
+}
+
+function startRealtimeAnalysis() {
+  document.getElementById('realtimeBadge').style.display = 'flex';
+  realtimeInterval = setInterval(() => {
+    if (currentMode === 'analyze') captureAndAnalyzeSilent();
+  }, 5000);
+}
+
+function stopRealtimeAnalysis() {
+  document.getElementById('realtimeBadge').style.display = 'none';
+  clearInterval(realtimeInterval);
+}
+
+async function captureAndAnalyzeSilent() {
+  // Silent background capture for realtime mode
+  const video = document.getElementById('video');
+  const canvas = document.getElementById('photoCanvas');
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  canvas.getContext('2d').drawImage(video, 0, 0);
+  const photo = canvas.toDataURL('image/jpeg', 0.6);
+  // Would do quick analysis here
+}
+
+// ===========================
+// API KEY
+// ===========================
+function getApiKey() { return localStorage.getItem('visioai_apikey') || ''; }
+
+function saveApiKey() {
+  const key = document.getElementById('apiKeyInput').value.trim();
+  if (!key.startsWith('sk-')) { showToast('⚠️ Chave inválida'); return; }
+  localStorage.setItem('visioai_apikey', key);
+  closeApiModal();
+  updateApiStatus();
+  showToast('✅ API Key salva!');
+}
+
+function showApiModal() {
+  document.getElementById('apiKeyInput').value = getApiKey();
+  document.getElementById('apiModal').classList.add('show');
+}
+
+function closeApiModal() {
+  document.getElementById('apiModal').classList.remove('show');
+}
+
+function updateApiStatus() {
+  const key = getApiKey();
+  const el = document.getElementById('apiStatus');
+  if (el) el.textContent = key ? '✅ Configurada (sk-...'+key.slice(-4)+')' : '❌ Não configurada';
+}
+
+// ===========================
+// DATA PERSISTENCE
+// ===========================
+function saveData() {
+  localStorage.setItem('visioai_db', JSON.stringify(db));
+  localStorage.setItem('visioai_stats', JSON.stringify(stats));
+}
+
+function loadData() {
+  const d = localStorage.getItem('visioai_db');
+  const s = localStorage.getItem('visioai_stats');
+  if (d) db = JSON.parse(d);
+  if (s) stats = JSON.parse(s);
+}
+
+function updateStats() {
+  document.getElementById('statCaptures').textContent = stats.captures || 0;
+  document.getElementById('statSaved').textContent = stats.saved || 0;
+  document.getElementById('statTranslations').textContent = stats.translations || 0;
+  document.getElementById('statSearches').textContent = stats.searches || 0;
+}
+
+// ===========================
+// UI UTILS
+// ===========================
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + tab));
+  
+  if (tab === 'history') renderHistory();
+  if (tab === 'settings') updateStats();
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// Close modals on bg click
+document.getElementById('apiModal').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeApiModal(); });
+document.getElementById('editModal').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeEditModal(); });
+document.getElementById('detailModal').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeDetailModal(); });
+</script>
+</body>
+</html>
